@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FatFule Workouts</title>
+<meta name="description" content="Browse exercises, build a workout, and train with a set and rest timer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#E9ECEF;--ink:#0E1621;--cobalt:#2A3BFF;--signal:#FF5A36;--chalk:#fff;--mute:#566070;--line:#C5CBD4;color-scheme:light}
+*{box-sizing:border-box}
+html{scroll-padding-top:90px}
+body{margin:0;background:var(--paper);color:var(--ink);font:500 16px/1.5 Manrope,system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--cobalt);outline-offset:2px}
+h1,h2,h3{font-family:Anton,Impact,sans-serif;font-weight:400;margin:0;letter-spacing:.3px}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:16px;padding:12px clamp(14px,3vw,32px);position:sticky;top:0;background:var(--paper);z-index:20;border-bottom:2px solid var(--ink)}
+.top h1{font-size:34px;line-height:1}
+.field{border:2px solid var(--ink);background:var(--chalk);padding:8px 10px;border-radius:4px}
+.top input{flex:1;max-width:420px}
+.wbtn{margin-left:auto;display:flex;align-items:center;gap:8px;border:2px solid var(--ink);background:var(--ink);color:var(--chalk);padding:9px 14px;border-radius:4px;font-weight:800}
+.wbtn b{background:var(--signal);color:var(--chalk);min-width:24px;height:24px;border-radius:12px;display:grid;place-items:center;font-size:13px;padding:0 6px}
+
+/* muscle tabs */
+.cats{display:flex;gap:4px 24px;overflow-x:auto;padding:16px clamp(14px,3vw,32px) 8px;scrollbar-width:thin}
+.cats button{flex:none;background:none;border:0;border-bottom:5px solid transparent;padding:0 0 4px;font:400 28px/1.1 Anton,Impact,sans-serif;color:var(--mute);letter-spacing:.3px}
+.cats button small{font:700 13px Manrope,sans-serif;margin-left:6px;color:var(--mute)}
+.cats button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--cobalt)}
+
+/* layout */
+.layout{display:grid;grid-template-columns:1fr;gap:24px;padding:8px clamp(14px,3vw,32px) 96px}
+@media(min-width:980px){.layout{grid-template-columns:1fr 350px}}
+.bar{display:flex;gap:10px;align-items:center;margin:8px 0 14px;flex-wrap:wrap}
+.bar select{max-width:100%}
+.bar .count{color:var(--mute);font-weight:700;margin-left:auto}
+.btn{border:2px solid var(--ink);background:var(--chalk);padding:7px 12px;border-radius:4px;font-weight:800}
+.btn:hover{background:var(--ink);color:var(--chalk)}
+.btn.primary{background:var(--cobalt);border-color:var(--cobalt);color:var(--chalk)}
+.btn.primary:hover{background:var(--ink);border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.status{padding:40px 0;font-weight:700;color:var(--mute)}
+.status.err{color:var(--signal)}
+.status .row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.more{display:block;margin:22px auto 0}
+
+/* exercise grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.card{background:var(--chalk);border:2px solid var(--ink);border-radius:4px;display:flex;flex-direction:column;transition:transform .12s,box-shadow .12s}
+.card:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--ink)}
+.cardbtn{border:0;background:none;padding:0;text-align:left;display:flex;flex-direction:column;flex:1}
+.thumb{aspect-ratio:1;background:#fff;border-bottom:2px solid var(--ink);overflow:hidden;display:grid;place-items:center;width:100%}
+.thumb img{width:100%;height:100%;object-fit:contain;display:block}
+.thumb img.b{display:none}
+.card:hover .thumb img.b{display:block}
+.card:hover .thumb img.a{display:none}
+.nm{padding:10px 12px 2px;font-weight:800;line-height:1.25}
+.ct{padding:0 12px 8px;color:var(--mute);font-size:14px}
+.add{margin:0 12px 12px;border:2px solid var(--ink);background:var(--chalk);padding:6px 10px;border-radius:4px;font-weight:800}
+.add:hover{background:var(--ink);color:var(--chalk)}
+.add.on{background:var(--cobalt);border-color:var(--cobalt);color:var(--chalk)}
+
+/* workout panel */
+.panel{background:var(--chalk);border:2px solid var(--ink);border-radius:4px;padding:16px}
+@media(min-width:980px){.panel{position:sticky;top:84px;align-self:start;max-height:calc(100vh - 104px);overflow:auto}.panel .x{display:none}}
+@media(max-width:979px){
+  .panel{position:fixed;left:0;right:0;bottom:0;z-index:30;max-height:82vh;overflow:auto;border-width:2px 0 0;border-radius:10px 10px 0 0;transform:translateY(105%);transition:transform .2s}
+  .panel.open{transform:none}
+}
+.phead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.phead h2{font-size:30px}
+.x{border:2px solid var(--ink);background:var(--chalk);border-radius:4px;width:36px;height:36px;font-weight:800}
+.empty{color:var(--mute);margin:8px 0 14px}
+#wlist{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:12px}
+.wrow{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:start;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.wrow .t{width:52px;height:52px;border:2px solid var(--ink);background:#fff;overflow:hidden;border-radius:4px}
+.wrow .t img{width:100%;height:100%;object-fit:contain}
+.fields{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.f{display:grid;gap:2px;font-size:12px;font-weight:700;color:var(--mute)}
+.f input{width:62px;border:2px solid var(--ink);border-radius:4px;padding:4px 6px;background:var(--chalk);color:var(--ink)}
+.mv{display:grid;gap:4px}
+.mv button{width:28px;height:28px;border:2px solid var(--ink);background:var(--chalk);border-radius:4px;font-size:12px;font-weight:800;padding:0}
+.mv button:hover{background:var(--ink);color:var(--chalk)}
+.pact{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pact .primary{grid-column:1/-1;padding:12px;font-size:17px}
+
+/* dialogs */
+dialog{border:2px solid var(--ink);border-radius:6px;padding:0;width:min(720px,94vw);max-height:94vh;background:var(--chalk);color:var(--ink)}
+dialog::backdrop{background:rgba(14,22,33,.62)}
+.din{padding:18px;display:grid;gap:14px}
+.dtop{display:flex;justify-content:space-between;gap:12px;align-items:start}
+.dtop h2{font-size:36px;line-height:1.05}
+.dtop p{margin:4px 0 0;color:var(--mute);font-weight:700}
+.stage{border:2px solid var(--ink);background:#fff;display:grid;place-items:center;border-radius:4px;overflow:hidden}
+.stage img{max-width:100%;max-height:52vh;display:block}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tags span{border:2px solid var(--ink);border-radius:4px;padding:1px 8px;font-size:13px;font-weight:700}
+.info h3{font-size:22px;margin-bottom:6px}
+.info ol{margin:0;padding-left:22px;display:grid;gap:6px}
+.info p{margin:8px 0 0;color:var(--mute)}
+.run{text-align:center}
+.run h2{font-size:44px;line-height:1.05}
+.big{font:400 76px/1 Anton,Impact,sans-serif;color:var(--cobalt)}
+.timer{font:400 140px/1 Anton,Impact,sans-serif;color:var(--signal)}
+.run .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.run .btn.primary{padding:14px 28px;font-size:20px}
+.meta{color:var(--mute);font-weight:700}
+
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--ink);color:var(--chalk);padding:10px 16px;border-radius:4px;font-weight:700;opacity:0;pointer-events:none;transition:.2s;z-index:100}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>FatFule</h1>
+  <input class="field" id="q" type="search" placeholder="Search exercises" aria-label="Search exercises">
+  <button class="wbtn" id="openW" aria-controls="panel">Workout <b id="wcount">0</b></button>
+</header>
+
+<nav class="cats" id="cats" aria-label="Muscle groups"></nav>
+
+<div class="layout">
+  <main>
+    <div class="bar">
+      <select class="field" id="fCat" aria-label="Category"></select>
+      <select class="field" id="fLevel" aria-label="Level"></select>
+      <select class="field" id="fEquip" aria-label="Equipment"></select>
+      <button class="btn" id="auto">Auto-build 6</button>
+      <span class="count" id="count"></span>
+    </div>
+    <div id="status" class="status" role="status">Loading exercises...</div>
+    <div id="grid" class="grid"></div>
+    <button class="btn more" id="more" hidden>Show more</button>
+  </main>
+
+  <aside class="panel" id="panel" aria-label="Your workout">
+    <div class="phead">
+      <h2>Today's workout</h2>
+      <button class="x" id="closeW" aria-label="Close workout panel">&#10005;</button>
+    </div>
+    <p class="empty" id="wempty">Add exercises from the library to build a workout.</p>
+    <ul id="wlist"></ul>
+    <div class="pact">
+      <button class="btn primary" id="start">Start workout</button>
+      <button class="btn" id="wa">Send on WhatsApp</button>
+      <button class="btn" id="copyText">Copy text</button>
+      <button class="btn" id="copyLink">Copy link</button>
+      <button class="btn" id="clear">Clear</button>
+    </div>
+  </aside>
+</div>
+
+<input type="file" id="pick" accept=".json,application/json" hidden>
+<dialog id="detail"></dialog>
+<dialog id="run"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ---------- Settings: change these if the repo or folders move ---------- */
+const CONFIG = {
+  owner: 'mohitkhyalia', repo: 'FatFule', branch: 'main',
+  imageFolder: 'exercises',          // images are read from <imageFolder>/<id>/0.jpg in the repo
+  jsonFiles: ['exercises.json', 'exercises/exercises.json', 'dist/exercises.json', 'data/exercises.json']
+};
+const RAW = `https://raw.githubusercontent.com/${CONFIG.owner}/${CONFIG.repo}/${CONFIG.branch}/`;
+const IMAGE_BASE = RAW + CONFIG.imageFolder + '/';
+const PAGE = 60;
+const W_KEY = 'fatfule-workout-v2';
+
+const $ = s => document.querySelector(s);
+const state = { all: [], map: new Map(), muscle: 'All', cat: 'All', level: 'All', equip: 'All', q: '', limit: PAGE };
+let workout = [];
+
+/* ---------- helpers ---------- */
+const h = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, '');
+    else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return e;
+};
+const pretty = s => String(s || '').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/\b\w/g, c => c.toUpperCase());
+const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true });
+let toastTimer;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* image from the repo; falls back to a relative path if the raw URL fails */
+function imgEl(path, cls = '', eager = false) {
+  const enc = path.split('/').map(encodeURIComponent).join('/');
+  const i = h('img', { src: IMAGE_BASE + enc, alt: '', loading: eager ? 'eager' : 'lazy', class: cls });
+  let retried = false;
+  i.addEventListener('error', () => { if (!retried) { retried = true; i.src = CONFIG.imageFolder + '/' + enc; } });
+  return i;
+}
+
+/* ---------- load the JSON ---------- */
+async function fetchJson(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(String(r.status));
+  const j = await r.json();
+  if (!Array.isArray(j) || !j.length || !j[0].name) throw new Error('not an exercise list');
+  return j;
+}
+
+async function loadData() {
+  const urls = [...CONFIG.jsonFiles, ...CONFIG.jsonFiles.map(f => RAW + f)];
+  for (const u of urls) { try { return await fetchJson(u); } catch {} }
+  // last resort: look for any .json file in the repo
+  try {
+    const r = await fetch(`https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/git/trees/${CONFIG.branch}?recursive=1`);
+    if (r.ok) {
+      const paths = (await r.json()).tree
+        .filter(t => t.type === 'blob' && /\.json$/i.test(t.path) && !/(^|\/)(package|package-lock|tsconfig|manifest)\b/i.test(t.path))
+        .map(t => t.path)
+        .sort((a, b) => (/exercise/i.test(b) ? 1 : 0) - (/exercise/i.test(a) ? 1 : 0));
+      for (const p of paths.slice(0, 6)) { try { return await fetchJson(RAW + p); } catch {} }
+    }
+  } catch {}
+  throw new Error('Could not find the exercises JSON file in the repo.');
+}
+
+function normalise(arr) {
+  return arr.filter(e => e && e.name && Array.isArray(e.images) && e.images.length).map(e => ({
+    id: String(e.id || e.name),
+    name: e.name,
+    muscle: (e.primaryMuscles && e.primaryMuscles[0]) || 'other',
+    secondary: (e.secondaryMuscles || []).filter(m => m !== (e.primaryMuscles || [])[0]),
+    level: e.level || 'not listed',
+    equipment: e.equipment || 'not listed',
+    category: e.category || 'other',
+    mechanic: e.mechanic || '',
+    force: e.force || '',
+    steps: (e.instructions || []).map(s => String(s).trim()).filter(Boolean),
+    images: e.images,
+    _search: (e.name + ' ' + (e.primaryMuscles || []).join(' ') + ' ' + (e.equipment || '') + ' ' + (e.category || '')).toLowerCase()
+  }));
+}
+
+/* ---------- library ---------- */
+function filtered() {
+  const q = state.q.trim().toLowerCase();
+  return state.all.filter(e =>
+    (state.muscle === 'All' || e.muscle === state.muscle) &&
+    (state.cat === 'All' || e.category === state.cat) &&
+    (state.level === 'All' || e.level === state.level) &&
+    (state.equip === 'All' || e.equipment === state.equip) &&
+    (!q || e._search.includes(q)));
+}
+
+function renderMuscles() {
+  const counts = new Map();
+  state.all.forEach(e => counts.set(e.muscle, (counts.get(e.muscle) || 0) + 1));
+  const nav = $('#cats'); nav.replaceChildren();
+  const mk = (value, n) => h('button', { 'aria-pressed': String(state.muscle === value), onclick: () => { state.muscle = value; state.limit = PAGE; renderMuscles(); renderGrid(); } },
+    value === 'All' ? 'All' : pretty(value), h('small', {}, n));
+  nav.append(mk('All', state.all.length));
+  [...counts.keys()].sort(natural).forEach(m => nav.append(mk(m, counts.get(m))));
+}
+
+function fillSelect(id, key, label, values) {
+  const sel = $(id); sel.replaceChildren(h('option', { value: 'All' }, label));
+  [...new Set(values)].sort(natural).forEach(v => sel.append(h('option', { value: v }, pretty(v))));
+  sel.onchange = () => { state[key] = sel.value; state.limit = PAGE; renderGrid(); };
+}
+
+function renderGrid() {
+  const grid = $('#grid'); grid.replaceChildren();
+  const list = filtered();
+  $('#count').textContent = `${list.length} exercise${list.length === 1 ? '' : 's'}`;
+  $('#auto').disabled = !list.length;
+  const st = $('#status');
+  if (!list.length) { st.hidden = false; st.className = 'status'; st.textContent = 'No exercises match. Try a different search or filter.'; }
+  else st.hidden = true;
+
+  for (const ex of list.slice(0, state.limit)) {
+    const thumb = h('div', { class: 'thumb' }, imgEl(ex.images[0], 'a'), ex.images[1] ? imgEl(ex.images[1], 'b') : null);
+    const add = h('button', { class: 'add', onclick: () => toggle(ex) });
+    ex._btn = add;
+    grid.append(h('article', { class: 'card' },
+      h('button', { class: 'cardbtn', onclick: () => openDetail(ex), 'aria-label': 'View ' + ex.name },
+        thumb, h('span', { class: 'nm' }, ex.name), h('span', { class: 'ct' }, `${pretty(ex.muscle)} \u00b7 ${pretty(ex.level)}`)),
+      add));
+  }
+  const more = $('#more');
+  more.hidden = list.length <= state.limit;
+  more.textContent = `Show ${Math.min(PAGE, list.length - state.limit)} more`;
+  refreshAdd();
+}
+
+function refreshAdd() {
+  for (const ex of state.all) if (ex._btn && ex._btn.isConnected) {
+    const on = workout.some(w => w.id === ex.id);
+    ex._btn.textContent = on ? 'Added' : 'Add to workout';
+    ex._btn.classList.toggle('on', on);
+  }
+}
+
+/* stage that cycles through the exercise's photos (start and end position) */
+function stageFor(ex) {
+  const stage = h('div', { class: 'stage' });
+  let i = 0, timer = null;
+  const show = () => stage.replaceChildren(imgEl(ex.images[i], '', true));
+  show();
+  if (ex.images.length > 1) timer = setInterval(() => { i = (i + 1) % ex.images.length; show(); }, 900);
+  return { el: stage, stop: () => clearInterval(timer) };
+}
+
+/* ---------- exercise detail ---------- */
+function openDetail(ex) {
+  const d = $('#detail'); d.replaceChildren();
+  const st = stageFor(ex);
+  const addBtn = h('button', { class: 'btn primary', onclick: () => { toggle(ex); sync(); } });
+  const sync = () => { addBtn.textContent = workout.some(w => w.id === ex.id) ? 'Remove from workout' : 'Add to workout'; };
+  sync();
+  const tags = [ex.level, ex.equipment, ex.category, ex.mechanic, ex.force].filter(t => t && t !== 'not listed').map(t => h('span', {}, pretty(t)));
+  d.append(h('div', { class: 'din' },
+    h('div', { class: 'dtop' },
+      h('div', {}, h('h2', {}, ex.name), h('p', {}, pretty(ex.muscle) + (ex.secondary.length ? ' \u00b7 also ' + ex.secondary.map(pretty).join(', ') : ''))),
+      h('button', { class: 'x', 'aria-label': 'Close', onclick: () => d.close() }, '\u2715')),
+    st.el,
+    h('div', { class: 'tags' }, tags),
+    addBtn,
+    h('div', { class: 'info' }, h('h3', {}, 'How to do it'),
+      ex.steps.length ? h('ol', {}, ex.steps.map(s => h('li', {}, s))) : h('p', {}, 'No instructions listed for this exercise.'))));
+  d.onclose = () => st.stop();
+  d.onclick = e => { if (e.target === d) d.close(); };
+  d.showModal();
+}
+
+/* ---------- workout ---------- */
+function saveW() { try { localStorage.setItem(W_KEY, JSON.stringify(workout)); } catch {} }
+function toggle(ex) {
+  const i = workout.findIndex(w => w.id === ex.id);
+  if (i >= 0) workout.splice(i, 1); else workout.push({ id: ex.id, sets: 3, reps: '12', rest: 45 });
+  saveW(); renderW(); refreshAdd();
+}
+
+function renderW() {
+  const list = $('#wlist'); list.replaceChildren();
+  workout.forEach((w, k) => {
+    const ex = state.map.get(w.id); if (!ex) return;
+    const field = (label, type, key, attrs = {}) => h('label', { class: 'f' }, label,
+      h('input', { type, value: w[key], ...attrs, oninput: e => { w[key] = type === 'number' ? Math.max(0, +e.target.value || 0) : e.target.value; saveW(); } }));
+    const move = d => () => { const j = k + d; if (j < 0 || j >= workout.length) return; [workout[k], workout[j]] = [workout[j], workout[k]]; saveW(); renderW(); };
+    list.append(h('li', { class: 'wrow' },
+      h('div', { class: 't' }, imgEl(ex.images[0])),
+      h('div', {}, h('strong', {}, ex.name), h('div', { class: 'fields' }, field('Sets', 'number', 'sets', { min: 1, max: 20 }), field('Reps', 'text', 'reps'), field('Rest (s)', 'number', 'rest', { min: 0, max: 600 }))),
+      h('div', { class: 'mv' },
+        h('button', { 'aria-label': 'Move up', onclick: move(-1) }, '\u25B2'),
+        h('button', { 'aria-label': 'Move down', onclick: move(1) }, '\u25BC'),
+        h('button', { 'aria-label': 'Remove', onclick: () => { workout.splice(k, 1); saveW(); renderW(); refreshAdd(); } }, '\u2715'))));
+  });
+  const n = workout.filter(w => state.map.has(w.id)).length;
+  $('#wcount').textContent = n;
+  $('#wempty').hidden = n > 0;
+  ['start', 'wa', 'copyText', 'copyLink', 'clear'].forEach(id => $('#' + id).disabled = !n);
+}
+
+const b64 = {
+  enc: s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+  dec: s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))))
+};
+function shareUrl() {
+  return location.origin + location.pathname + '#w=' + b64.enc(JSON.stringify(workout.map(w => [w.id, w.sets, w.reps, w.rest])));
+}
+function workoutText() {
+  const lines = ['FatFule workout', ''];
+  workout.forEach((w, i) => { const ex = state.map.get(w.id); if (ex) lines.push(`${i + 1}. ${ex.name} - ${w.sets} x ${w.reps}, rest ${w.rest}s`); });
+  lines.push('', shareUrl());
+  return lines.join('\n');
+}
+async function copy(text, ok) {
+  try { await navigator.clipboard.writeText(text); toast(ok); } catch { toast('Could not copy. Try again.'); }
+}
+function loadFromHash() {
+  const m = location.hash.match(/^#w=(.+)$/); if (!m) return;
+  try {
+    const arr = JSON.parse(b64.dec(m[1]));
+    workout = arr.filter(a => state.map.has(a[0])).map(a => ({ id: a[0], sets: +a[1] || 3, reps: String(a[2] ?? '12'), rest: +a[3] || 0 }));
+    saveW(); toast('Shared workout loaded'); $('#panel').classList.add('open');
+  } catch {}
+}
+
+/* ---------- guided run ---------- */
+function startRun() {
+  const items = workout.filter(w => state.map.has(w.id));
+  if (!items.length) return;
+  const d = $('#run');
+  let i = 0, set = 1, left = 0, pending = null, timer = null, stage = null, lock = null;
+  const cleanup = () => { clearInterval(timer); stage && stage.stop(); lock && lock.release && lock.release().catch(() => {}); };
+  d.onclose = cleanup;
+  const end = h('button', { class: 'btn', onclick: () => d.close() }, 'End workout');
+
+  function work() {
+    clearInterval(timer); stage && stage.stop();
+    const w = items[i], ex = state.map.get(w.id);
+    stage = stageFor(ex);
+    d.replaceChildren(h('div', { class: 'din run' },
+      h('div', { class: 'meta' }, `Exercise ${i + 1} of ${items.length}`),
+      h('h2', {}, ex.name),
+      stage.el,
+      h('div', { class: 'meta' }, `Set ${set} of ${w.sets}`),
+      h('div', { class: 'big' }, w.reps + ' reps'),
+      h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: done }, 'Set done'), end)));
+  }
+  function done() {
+    const w = items[i];
+    const lastSet = set >= w.sets, lastEx = i === items.length - 1;
+    if (lastSet && lastEx) return finish();
+    pending = lastSet ? { i: i + 1, set: 1 } : { i, set: set + 1 };
+    if (w.rest > 0) rest(w.rest); else advance();
+  }
+  function advance() { i = pending.i; set = pending.set; if (navigator.vibrate) navigator.vibrate(200); work(); }
+  function rest(sec) {
+    clearInterval(timer); stage && stage.stop();
+    left = sec;
+    const next = state.map.get(items[pending.i].id);
+    const num = h('div', { class: 'timer' }, left);
+    d.replaceChildren(h('div', { class: 'din run' },
+      h('div', { class: 'meta' }, 'Rest'),
+      num,
+      h('div', { class: 'meta' }, pending.i === i ? `Next: set ${pending.set} of ${items[i].sets}` : `Next: ${next.name}`),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn', onclick: () => { left += 15; num.textContent = left; } }, 'Add 15 seconds'),
+        h('button', { class: 'btn primary', onclick: advance }, 'Skip rest'), end)));
+    timer = setInterval(() => { left--; num.textContent = Math.max(left, 0); if (left <= 0) { clearInterval(timer); advance(); } }, 1000);
+  }
+  function finish() {
+    cleanup();
+    d.replaceChildren(h('div', { class: 'din run' }, h('h2', {}, 'Workout done'), h('p', { class: 'meta' }, `${items.length} exercises finished.`), h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => d.close() }, 'Close'))));
+  }
+  work();
+  d.showModal();
+  if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { lock = l; }).catch(() => {});
+}
+
+/* ---------- start up ---------- */
+function useData(raw) {
+  state.all = normalise(raw);
+  if (!state.all.length) throw new Error('That file has no exercises with names and images.');
+  state.map = new Map(state.all.map(e => [e.id, e]));
+  workout = workout.filter(w => state.map.has(w.id));
+  fillSelect('#fCat', 'cat', 'All categories', state.all.map(e => e.category));
+  fillSelect('#fLevel', 'level', 'All levels', state.all.map(e => e.level));
+  fillSelect('#fEquip', 'equip', 'All equipment', state.all.map(e => e.equipment));
+  loadFromHash();
+  renderMuscles(); renderGrid(); renderW();
+}
+
+function showError(msg) {
+  const st = $('#status'); st.hidden = false; st.className = 'status err';
+  st.replaceChildren(msg, h('div', { class: 'row' },
+    h('button', { class: 'btn primary', onclick: () => $('#pick').click() }, 'Choose exercises.json'),
+    h('button', { class: 'btn', onclick: () => location.reload() }, 'Try again')),
+    h('p', {}, `Put the file in the repo as exercises.json (next to index.html), or choose it from your device to try the site now.`));
+  renderW();
+}
+
+$('#q').addEventListener('input', e => { state.q = e.target.value; state.limit = PAGE; renderGrid(); });
+$('#more').addEventListener('click', () => { state.limit += PAGE; renderGrid(); });
+$('#openW').addEventListener('click', () => $('#panel').classList.toggle('open'));
+$('#closeW').addEventListener('click', () => $('#panel').classList.remove('open'));
+$('#start').addEventListener('click', startRun);
+$('#wa').addEventListener('click', () => window.open('https://wa.me/?text=' + encodeURIComponent(workoutText()), '_blank', 'noopener'));
+$('#copyText').addEventListener('click', () => copy(workoutText(), 'Workout text copied'));
+$('#copyLink').addEventListener('click', () => copy(shareUrl(), 'Link copied'));
+$('#clear').addEventListener('click', () => { workout = []; saveW(); renderW(); refreshAdd(); });
+$('#auto').addEventListener('click', () => {
+  const pool = filtered().slice();
+  if (!pool.length) return;
+  if (workout.length && !confirm('Replace your current workout?')) return;
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  workout = pool.slice(0, 6).map(e => ({ id: e.id, sets: 3, reps: '12', rest: 45 }));
+  saveW(); renderW(); refreshAdd(); $('#panel').classList.add('open');
+});
+$('#pick').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { useData(JSON.parse(await f.text())); } catch (err) { showError(err.message || 'That file could not be read.'); }
+});
+
+(async function init() {
+  try { workout = JSON.parse(localStorage.getItem(W_KEY)) || []; } catch { workout = []; }
+  try { useData(await loadData()); }
+  catch (e) { showError(e.message || 'Could not load exercises.'); }
+})();
+</script>
+</body>
+</html>
